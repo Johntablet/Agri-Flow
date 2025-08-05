@@ -32,6 +32,7 @@
 (define-constant maximum-reputation-score u100)
 (define-constant minimum-reputation-score u0)
 (define-constant contract-deployment-block block-height)
+(define-constant max-product-id u1000000) ;; Maximum allowed product ID
 
 ;; GLOBAL STATE VARIABLES
 
@@ -214,6 +215,10 @@
     (and (>= score minimum-reputation-score) (<= score maximum-reputation-score))
 )
 
+(define-private (validate-product-id (product-id uint))
+    (and (> product-id u0) (<= product-id max-product-id))
+)
+
 (define-private (is-product-owner (product-id uint) (potential-owner principal))
     (match (map-get? agricultural-products product-id)
         product-data (is-eq (get current-owner product-data) potential-owner)
@@ -303,9 +308,9 @@
     (let ((producer-address tx-sender))
         (begin
             (asserts! (is-stakeholder-active producer-address) ERR-STAKEHOLDER-INACTIVE)
+            (asserts! (validate-product-id product-unique-id) ERR-INVALID-INPUT-DATA)
             (asserts! (is-none (map-get? agricultural-products product-unique-id)) 
                 ERR-RECORD-ALREADY-EXISTS)
-            (asserts! (validate-numeric-input product-unique-id) ERR-INVALID-INPUT-DATA)
             (asserts! (validate-text-input-medium product-description) ERR-INVALID-INPUT-DATA)
             (asserts! (validate-coordinate-string initial-coordinates) ERR-INVALID-INPUT-DATA)
             (asserts! (validate-numeric-input initial-market-value) ERR-INVALID-INPUT-DATA)
@@ -358,6 +363,7 @@
             ERR-PRODUCT-NOT-FOUND))
         )
         (begin
+            (asserts! (validate-product-id product-unique-id) ERR-INVALID-INPUT-DATA)
             (asserts! (is-stakeholder-active authorized-user) ERR-STAKEHOLDER-INACTIVE)
             (asserts! (is-product-owner product-unique-id authorized-user) ERR-UNAUTHORIZED-ACCESS)
             (asserts! (validate-text-input-short new-status) ERR-INVALID-INPUT-DATA)
@@ -402,6 +408,7 @@
             ERR-PRODUCT-NOT-FOUND))
         )
         (begin
+            (asserts! (validate-product-id product-unique-id) ERR-INVALID-INPUT-DATA)
             (asserts! (is-stakeholder-active current-owner-address) ERR-STAKEHOLDER-INACTIVE)
             (asserts! (is-stakeholder-active new-owner-address) ERR-STAKEHOLDER-INACTIVE)
             (asserts! (is-product-owner product-unique-id current-owner-address) ERR-UNAUTHORIZED-ACCESS)
@@ -452,6 +459,7 @@
         (assessment-id (generate-next-event-id))
         )
         (begin
+            (asserts! (validate-product-id product-unique-id) ERR-INVALID-INPUT-DATA)
             (asserts! (check-stakeholder-permissions inspector-address u80) ERR-INSUFFICIENT-REPUTATION)
             (asserts! (validate-quality-score quality-score) ERR-INVALID-INPUT-DATA)
             (asserts! (validate-text-input-long inspection-notes) ERR-INVALID-INPUT-DATA)
@@ -515,6 +523,7 @@
         (location-update-id (generate-next-event-id))
         )
         (begin
+            (asserts! (validate-product-id product-unique-id) ERR-INVALID-INPUT-DATA)
             (asserts! (is-stakeholder-active authorized-user) ERR-STAKEHOLDER-INACTIVE)
             (asserts! (is-product-owner product-unique-id authorized-user) ERR-UNAUTHORIZED-ACCESS)
             (asserts! (validate-coordinate-string new-coordinates) ERR-INVALID-INPUT-DATA)
@@ -575,6 +584,7 @@
             ERR-PRODUCT-NOT-FOUND))
         )
         (begin
+            (asserts! (validate-product-id product-unique-id) ERR-INVALID-INPUT-DATA)
             (asserts! (check-stakeholder-permissions authorized-user u70) ERR-INSUFFICIENT-REPUTATION)
             (asserts! (validate-numeric-input new-market-price) ERR-INVALID-INPUT-DATA)
             (asserts! (validate-text-input-long valuation-justification) ERR-INVALID-INPUT-DATA)
